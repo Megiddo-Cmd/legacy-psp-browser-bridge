@@ -30,6 +30,7 @@ def transform_html(html_bytes, base_url):
     # Inline styles are kept
     for tag in soup.find_all("link", rel="stylesheet"):
         tag.decompose()
+    
     for tag in soup.find_all("input", type="password"):
         tag["type"] = "text"
 
