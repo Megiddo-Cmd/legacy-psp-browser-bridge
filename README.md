@@ -15,7 +15,7 @@ This proxy sits between the PSP and the internet:
 PSP  ──  HTTP  ──►  Proxy  ──  HTTPS  ──►  Website
 ```
 
-The PSP sends plain HTTP to the proxy. The proxy establishes an HTTPS connection upstream, retrieves the content, adapts the HTML for NetFront, and returns it over HTTP. The PSP-to-proxy segment is unencrypted, so credentials can be observed on that local network segment; the proxy forwards POST data to the upstream site and does not print request URLs or POST bodies. Error logs include only the failed method and exception type.
+The PSP sends plain HTTP to the proxy. The proxy establishes a modern TLS 1.3 connection upstream, retrieves the content, adapts the HTML for NetFront, and returns it over HTTP. The security consequence is intentional and documented: the PSP-to-proxy segment is unencrypted, and credentials submitted through the proxy travel in plaintext.
 
 ---
 
@@ -25,7 +25,7 @@ The PSP sends plain HTTP to the proxy. The proxy establishes an HTTPS connection
 |---|---|
 | `proxy.py` | Main proxy with HTML transformation via the legacy adapter |
 | `proxy_without_adapter.py` | Bare downgrade proxy, no HTML transformation |
-| `legacy_adapter.py` | Rewrites HTTPS URLs to HTTP and applies conservative HTML/CSS compatibility fallbacks |
+| `legacy_adapter.py` | Strips modern HTML/CSS/JS elements and rewrites HTTPS URLs to HTTP |
 | `index.html` | Test login page deployed to GitHub Pages for credential capture demo |
 | `requirements.txt` | Python dependencies |
 
@@ -38,9 +38,9 @@ pip install -r requirements.txt
 python3 proxy.py
 ```
 
-By default, the proxy binds to `127.0.0.1:8888` and accepts connections only from the same machine. To use it from a PSP on your home LAN, set `PROXY_HOST` to the machine's private LAN IP before starting the proxy (for example, `PROXY_HOST=192.168.1.20 python3 proxy.py`). Public and unspecified addresses are rejected.
+Proxy listens on `0.0.0.0:8888`.
 
-On the PSP: **Network Settings → Infrastructure → your network → Proxy Server → your machine's private LAN IP, port 8888**
+On the PSP: **Network Settings → Infrastructure → your network → Proxy Server → your machine's local IP, port 8888**
 
 ---
 
@@ -57,8 +57,6 @@ Sites that are mostly static HTML render acceptably on the PSP through the proxy
 - WUKY Text
 
 JavaScript-heavy sites do not render. NetFront predates HTML5, CSS3, and modern JS frameworks entirely.
-
-The adapter supplies a default MIME type only when a classic script has none and keeps explicitly typed scripts unchanged; it does not transpile JavaScript modules or modern syntax. The controlled demo page includes an event-handler fallback for browsers without `addEventListener`. Inline and external stylesheets are retained, and relative stylesheet URLs are rewritten through the proxy; unsupported modern CSS rules are still ignored by the legacy browser. A basic legacy-safe fallback is appended. The password-focus layout fallback is limited to the controlled demo form marked `data-legacy-psp-demo="password-focus"` and retains the masked `type="password"` input.
 
 ---
 

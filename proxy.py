@@ -1,26 +1,14 @@
 from http.server import HTTPServer, BaseHTTPRequestHandler
-from ipaddress import ip_address
-import os
 import requests
 from legacy_adapter import transform_html
 
-
-def configured_host():
-    host = os.environ.get("PROXY_HOST", "127.0.0.1")
-    address = ip_address(host)
-    if address.is_unspecified or address.is_multicast or not (
-        address.is_private or address.is_loopback or address.is_link_local
-    ):
-        raise ValueError("PROXY_HOST must be a localhost or private-network IP address")
-    return str(address)
-
-
-HOST = configured_host()
 PORT = 8888
 
 class ProxyHandler(BaseHTTPRequestHandler):
     def do_GET(self):
         target = self.path
+
+        print(f"[PROXY] GET {target}")
 
         try:
             if target.startswith("http://"):
@@ -52,7 +40,7 @@ class ProxyHandler(BaseHTTPRequestHandler):
             self.wfile.write(body)
 
         except Exception as error:
-            print(f"[ERROR] GET failed ({type(error).__name__})")
+            print(f"[ERROR] {error}")
             try:
                 self.send_response(502)
                 self.end_headers()
@@ -64,6 +52,9 @@ class ProxyHandler(BaseHTTPRequestHandler):
         # Read the POST body
         length = int(self.headers.get("Content-Length", 0))
         body = self.rfile.read(length)
+
+        print(f"[INTERCEPT] POST {self.path}")
+        print(f"[INTERCEPT] {body.decode('utf-8', errors='replace')}")
 
         # Forward upstream as POST
         target = self.path
@@ -98,7 +89,7 @@ class ProxyHandler(BaseHTTPRequestHandler):
             self.wfile.write(resp_body)
 
         except Exception as error:
-            print(f"[ERROR] POST failed ({type(error).__name__})")
+            print(f"[ERROR] {error}")
             try:
                 self.send_response(502)
                 self.end_headers()
@@ -110,7 +101,8 @@ class ProxyHandler(BaseHTTPRequestHandler):
         pass
 
 def main():
-    server = HTTPServer((HOST, PORT), ProxyHandler)
+    server = HTTPServer(("0.0.0.0", PORT), ProxyHandler)
+    print(f"[PROXY] Listening on port {PORT}")
     server.serve_forever()
 
 if __name__ == "__main__":
