@@ -177,7 +177,7 @@
       <p>Enter credentials to test cleartext capture via proxy.</p>
     </div>
 
-    <form id="loginForm" action="#" method="post">
+    <form id="loginForm" action="#" method="post" data-legacy-psp-demo="password-focus">
       <div class="field">
         <label for="email">Email address</label>
         <input type="email" id="email" name="email" placeholder="you@example.com" autocomplete="off" />
@@ -197,10 +197,25 @@
 </div>
 
 <script>
-document.getElementById('loginForm').addEventListener('submit', function(e) {
-  e.preventDefault();
+var loginForm = document.getElementById('loginForm');
+function showLoginMessage(e) {
+  e = e || window.event;
+  if (e && e.preventDefault) {
+    e.preventDefault();
+  } else if (e) {
+    e.returnValue = false;
+  }
   alert('Logged in');
-});
+  return false;
+}
+
+if (loginForm.addEventListener) {
+  loginForm.addEventListener('submit', showLoginMessage);
+} else if (loginForm.attachEvent) {
+  loginForm.attachEvent('onsubmit', showLoginMessage);
+} else {
+  loginForm.onsubmit = showLoginMessage;
+}
 </script>
 
 </body>
