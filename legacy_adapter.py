@@ -1,4 +1,4 @@
-from bs4 import BeautifulSoup
+from bs4 import BeautifulSoup, Doctype
 from urllib.parse import urljoin
 
 
@@ -7,8 +7,6 @@ def transform_html(html_bytes, base_url):
 
     # Remove elements the legacy client cannot handle
     for tag in soup.find_all([
-        "script",
-        "iframe",
         "video",
         "audio",
         "canvas",
@@ -17,10 +15,29 @@ def transform_html(html_bytes, base_url):
     ]):
         tag.decompose()
 
+    html4_doctype = Doctype('HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://w3.org"')
+    for item in soup.contents:
+        if isinstance(item, Doctype):
+            item.replace_with(html4_doctype)
+            break
+
+    iframe_attrs = ["sandbox", "srcdoc", "loading", "allow", "allowfullscreen"]
+    for iframe in soup.find_all("iframe"):
+        for attr in iframe_attrs:
+            if iframe.has_attr(attr):
+                del iframe[attr]
     # Remove external stylesheets
     # Inline styles are kept
     for tag in soup.find_all("link", rel="stylesheet"):
         tag.decompose()
+
+    for script in soup.find_all("script"):
+        if not script.has_attr("type"):
+            script["type"] = "text/javascript"
+
+    for style in soup.find_all("style"):
+        if not style.has_attr("type"):
+            style["type"] = "text/css"
 
     # Remove modern metadata that may cause compatibility issues
     for tag in soup.find_all("meta"):
